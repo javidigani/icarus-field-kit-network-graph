@@ -1,0 +1,123 @@
+# Icarus Network Graph
+
+A graph of the power, water and other resource networks near you for the Steam game **Icarus**, built as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod.
+
+- Shows what makes a resource, what stores it and what uses it.
+- Compares output with demand for each network, and shows what is spare or how much is missing.
+- Marks which networks depend on each other. For example, a water pump gets a red note when the power network it runs on is short.
+- Shows which devices are on, idle or off.
+- Opens and closes with F4, and hides itself while a menu is open.
+
+It only reads game state. It does not change any game file or save data, and it never switches devices or changes priorities.
+
+![Mock-up with made-up numbers](preview.png)
+
+*Rendered from the mod's layout code with made-up numbers, not a game screenshot.*
+
+## Install with an AI agent
+
+If you use an AI coding agent that can work with files on your PC (for example Claude Code), paste this prompt into it:
+
+```text
+Install the Icarus network graph mod from https://github.com/javidigani/icarus-network-graph
+on this Windows PC, following the "Manual install" steps in its README.
+
+1. Find my Icarus install through Steam (check every Steam library folder listed in
+   steamapps\libraryfolders.vdf). The target folder is
+   <library>\steamapps\common\Icarus\Icarus\Binaries\Win64.
+2. If UE4SS is not already there (no dwmapi.dll and ue4ss folder in Win64), download the
+   stable UE4SS v4.0.0 zip (UE4SS_v4.0.0.zip, not the zDEV one) from
+   https://github.com/UE4SS-RE/RE-UE4SS/releases and extract dwmapi.dll and the ue4ss
+   folder into Win64.
+3. Copy the IcarusNetworkGraph folder from the repository into Win64\ue4ss\Mods\, keeping
+   its enabled.txt file. If an older version is there, replace only that folder.
+4. Apart from that folder, only add new files. Don't change, move or delete any existing
+   game file, and don't touch my save data.
+5. Before each step, tell me what you will download or copy and where, and wait for my OK.
+   At the end, list every file you added so I can remove them later.
+```
+
+Then start Icarus and load into a prospect. Check the agent's steps before you approve them, as you would with any download.
+
+## Manual install
+
+No mod manager is needed (no Vortex, no Icarus Mod Manager). You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
+
+1. Download the **stable UE4SS v4.0.0** release (the `UE4SS_v4.0.0` zip, not the `zDEV` one) from
+   https://github.com/UE4SS-RE/RE-UE4SS/releases
+2. Extract `dwmapi.dll` and the `ue4ss` folder into
+   `<Steam library>\steamapps\common\Icarus\Icarus\Binaries\Win64`.
+   These are new files; no existing game file is changed. Skip steps 1 and 2 if another mod already added UE4SS.
+3. Copy the `IcarusNetworkGraph` folder from this repository into
+   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusNetworkGraph\Scripts\main.lua`.
+   The `enabled.txt` file inside it turns the mod on.
+4. Start Icarus and load into a prospect. Stand near a powered base and press F4. The graph appears top-right.
+
+A dedicated server needs nothing installed.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| F4 | Open or close the graph |
+
+These settings are at the top of `Scripts/main.lua`:
+
+| Setting | What it does |
+| --- | --- |
+| `TOGGLE_KEY`, `TOGGLE_NAME` | The key, and its name as shown on the panel |
+| `RADIUS_M` | How close one of a network's devices must be for the network to appear (100 m) |
+| `MAX_NETWORKS` | How many of the nearest networks to follow (6) |
+
+## Reading the graph
+
+- **Left to right:** what makes and stores the resource, the network itself, and what uses it. Networks in Icarus are shared pools, so devices link to the network and not to each other. Thicker lines carry more.
+- **Making** is current and maximum output, and **Needed** is demand. The bar compares demand with maximum output.
+- **Edge colours:** green devices are on, amber ones are idle and grey ones are off.
+- **"needs Power 1"** and **"feeds Water 1"** mark a device that uses one network to supply another.
+- **Totals cover the whole network**, including devices further away than 100 m.
+- **Large bases:** up to 12 kinds of device fit on each side, and fewer when several networks share the panel. The rest are added up in one row.
+
+## Uninstall
+
+Delete the `IcarusNetworkGraph` folder. The mod saves no data. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`; this also stops any other UE4SS mods.
+
+## Troubleshooting
+
+Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusNetworkGraph]`.
+
+- `loaded, F4 opens the power and water graph`: the mod started.
+- `Power 1: supply 10250/10250, demand 4950 ...`: the server's answer for a network, logged once so you can compare it with the game's own network inspector.
+- `error: ...`: something went wrong. The same error is not repeated.
+
+If a network stays on "Asking the server", the server hasn't sent a usable answer for it yet. The mod keeps asking while the panel is open.
+
+## Files
+
+| Path | What it does |
+| --- | --- |
+| `Scripts/main.lua` | Entry point: settings, key bind, timer |
+| `Scripts/game.lua` | Reads nearby devices and asks the server about their networks |
+| `Scripts/tracker.lua` | Keeps track of devices by name |
+| `Scripts/poller.lua` | Takes turns asking about each network and checks the answers |
+| `Scripts/model.lua` | Works out shortages and which networks depend on each other |
+| `Scripts/layout.lua` | Arranges the graph |
+| `Scripts/panel.lua` | Draws the graph in the game |
+| `tests/logic_test.lua` | Checks the logic outside the game: `lua IcarusNetworkGraph/tests/logic_test.lua` (Lua 5.4) |
+
+Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks and storage have not been checked in the game yet.
+
+## How does this mod control performance impact and lag?
+
+Icarus can lag on its own, so this mod is built to stay out of the way:
+
+- **Client-side only.** It runs on your PC, and a dedicated server needs nothing installed.
+- **Small server requests, only while the graph is open.** It asks about one network at a time, with the same request as the game's own network inspector. It stops when you close the graph. While a menu is open it sends no new requests, so it doesn't interfere with that inspector.
+- **Almost idle while closed.** It only notes the names of newly created devices, and a timer checks 4 times a second whether the graph is open.
+- **One full device scan per map load.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod scans for devices the first time you open the graph after loading a map, and once more per game session to find the game's fonts. After that it looks devices up by name.
+- **No per-frame work.** While open, it re-reads nearby devices once a second and updates the panel 4 times a second. Only the parts that changed are redrawn.
+- **Read-only.** It never changes game state or save data.
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).
