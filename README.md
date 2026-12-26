@@ -1,6 +1,6 @@
 # Icarus Network Graph
 
-A graph of the power, water and other resource networks near you for the Steam game **Icarus**, built as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod.
+A power and water network mod for the Steam game **Icarus** that shows nearby generators, pumps, storage and the devices that use them as a graph, built as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod.
 
 - Shows what makes a resource, what stores it and what uses it.
 - Compares output with demand for each network, and shows what is spare or how much is missing.
