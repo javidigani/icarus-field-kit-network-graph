@@ -2,6 +2,8 @@
 
 A power and water network mod for the Steam game **Icarus** that shows nearby generators, pumps, storage and the devices that use them as a graph, built as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod.
 
+**For players who love Icarus but can't play it every day.** These mods don't play the game for you. They get you back into it faster. This one helps you **pick up where you left off**: it shows how your base is wired and what runs short, and fixing it stays up to you.
+
 - Shows what makes a resource, what stores it and what uses it.
 - Compares output with demand for each network, and shows what is spare or how much is missing.
 - Marks which networks depend on each other. For example, a water pump gets a red note when the power network it runs on is short.
