@@ -272,4 +272,47 @@ do
     end
 end
 
+-- Every step of a chain is a level deeper, things on one join share a level, and that holds for
+-- wires that go from device to device as well as for joins along a wire.
+do
+    local function pt(x, y) return { x = x * 1000, y = (y or 0) * 1000, z = 0 } end
+    local function dev(name, x, y, id) local d = pt(x, y); d.id, d.name, d.nets, d.plugs, d.runs = id or name, name, { p = true }, { p = pt(x, y) }, {}; return d end
+    local function run(id, ...) return { id = id, net = "p", points = { ... } } end
+    local data = answer("Energy", 1, 1, 1, 1, { group("Generator", 1, 1, 1) }, {})
+    local function lay(devices, runs)
+        local s = { player = pt(0), radius = 1e7, complete = true, devices = devices, runs = runs }
+        local x, all = {}, {}
+        local pic = Schematic.build(s, Wires.link(s), { { id = "p", label = "Power 1", resource = "Energy", data = data } }, "F4")
+        for _, q in ipairs(pic.shapes) do if q.t == "text" then x[q.text] = q.x; all[#all + 1] = q.text end end
+        return x, all, pic
+    end
+    local x = lay({ dev("Generator", 0), dev("A", 1), dev("B", 2), dev("C", 3) },
+        { run("1", pt(0), pt(1)), run("2", pt(1), pt(2)), run("3", pt(2), pt(3)) })
+    check(x.Generator < x.A and x.A < x.B and x.B < x.C, "device to device: each step is deeper")
+
+    x = lay({ dev("Generator", 0), dev("A", 1, 1), dev("B", 2, 1), dev("B2", 2, -1), dev("C", 3, 1), dev("D", 4) },
+        { run("t", pt(0), pt(1), pt(2), pt(3), pt(4)), run("a", pt(1), pt(1, 1)), run("b", pt(2), pt(2, 1)), run("b2", pt(2), pt(2, -1)), run("c", pt(3), pt(3, 1)) })
+    check(x.Generator < x.A and x.A < x.B and x.B < x.C, "joins along a wire: each step is deeper")
+    check(x.B == x.B2 and x.C == x.D, "things on one join share a level")
+
+    x = lay({ dev("Generator", 0), dev("Hub", 1), dev("Left", 1, 1), dev("Left end", 1, 2), dev("Right", 1, -1), dev("Right end", 1, -2) },
+        { run("g", pt(0), pt(1)), run("l", pt(1), pt(1, 1)), run("m", pt(1, 1), pt(1, 2)), run("r", pt(1), pt(1, -1)), run("s", pt(1, -1), pt(1, -2)) })
+    check(x.Generator < x.Hub and x.Hub < x.Left and x.Left == x.Right, "two branches start on the same level")
+    check(x["Left end"] == x["Right end"] and x.Left < x["Left end"], "and both go one deeper")
+
+    local devices, runs, trunk = { dev("Generator", 0) }, {}, { pt(0) }
+    for i = 1, 60 do
+        devices[#devices + 1] = dev("Light", i, 1, "l" .. i)
+        trunk[#trunk + 1] = pt(i)
+        runs[#runs + 1] = run("b" .. i, pt(i), pt(i, 1))
+    end
+    devices[#devices + 1] = dev("Stove", 61)
+    trunk[#trunk + 1] = pt(61)
+    runs[#runs + 1] = { id = "trunk", net = "p", points = trunk }
+    local _, all, pic = lay(devices, runs)
+    local folded, stove = false, false
+    for _, s in ipairs(all) do folded = folded or s:find("in a row") ~= nil; stove = stove or s == "Stove" end
+    check(folded and stove and pic.h < 1000, "a long chain of the same device folds, and what follows it still shows")
+end
+
 print("ok, " .. passed .. " checks passed")

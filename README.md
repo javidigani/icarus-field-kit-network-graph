@@ -87,8 +87,10 @@ These settings are at the top of `Scripts/main.lua`:
 
 It shows what is connected to what, not where things stand.
 
-- **The vertical line** is the network's main wire or pipe. Sources hang on its left when they sit on the main line. Everything else is on its right, and side branches are indented.
-- **Diamonds** are joins between wires. A box on the line itself is a device that the line runs through.
+- **Each step is one level deeper.** Follow the wires down and to the right from the sources. Whatever is further along the same wire is indented one more level, whether the wire goes from device to device or has joins along the way.
+- **Things on the same join share a level.** Sources on the first join are on its left.
+- **Diamonds** are joins between wires. When other wires go on from a device, they start below its box.
+- **"x12 in a row"** on a very large network is a chain of the same device, folded into one row.
 - **Red cross:** a wire that ends without a device or a join.
 - **"Water 1" in a box** means that the device is also on that network. The distance is how far it is from you.
 

@@ -1,6 +1,7 @@
 -- Draws how the wires and pipes connect the devices, as a wiring diagram: what is connected
--- to what and in which order, not where it stands. Each network is a tree around one main
--- line. Sources hang on its left, everything else on its right, and side branches are indented.
+-- to what and in which order, not where it stands. Each network is a tree that starts at its
+-- sources. Every join or device further along a wire is one level deeper than the one before,
+-- and things on the same join share a level.
 -- Uses the same plain shapes as layout.lua. No game calls. Units are pixels on a 1080-high
 -- screen; panel.lua scales them.
 
@@ -9,10 +10,10 @@ local Wires = require("wires")
 local Schematic = {}
 
 local TITLE_H, KEY_H, PAD, HEAD_H = 28, 30, 14, 28
-local COL_W, COL_GAP, BLOCK_GAP = 530, 24, 14
+local WIDE, NARROW, COL_GAP, BLOCK_GAP = 840, 620, 24, 14   -- two narrow columns when one is too long
 local LEFT_W, STUB = 190, 26
 local ROW, BOX_H = 28, 22
-local INDENT, INDENT_ROOM = 20, 66    -- deep branches share the room
+local INDENT, BOX_MIN = 30, 285       -- one level; long chains get smaller steps to leave room for names
 local MAX_H = 880                     -- longer diagrams fold devices of a kind, then stop
 local CHAR_W = 7
 
@@ -253,26 +254,23 @@ local function farthest(from)
     return best, steps, parent
 end
 
--- Where the main line starts: one end of the longest path, the one with more sources near it.
--- When that end is a single device, the line starts at the join next to it.
+-- Where the diagram starts: the source with the longest way to go from it, so that everything
+-- runs downstream. Without a known source, one end of the longest path. When that is a single
+-- device on a join, it starts at the join and the device goes beside it.
 local function topOf(start)
-    local a = farthest(start)
-    local b, _, parent = farthest(a)
-    local path, n = {}, b
-    while n do table.insert(path, 1, n); n = parent[n] end
-    -- Compare which half has more sources on or next to the line.
-    local lean = 0
-    for i, p in ipairs(path) do
-        local weight = (#path + 1) / 2 - i
-        if p.source then lean = lean + weight end
-        for _, e in ipairs(p.edges) do if other(e, p).source then lean = lean + weight end end
+    local order = walk(start)
+    local top, reach = nil, -1
+    for _, n in ipairs(order) do
+        if n.source then
+            local far, steps = farthest(n)
+            if steps[far] > reach or (steps[far] == reach and n.key < top.key) then top, reach = n, steps[far] end
+        end
     end
-    if lean < 0 then
-        local r = {}
-        for i = #path, 1, -1 do r[#r + 1] = path[i] end
-        path = r
-    end
-    if #path == 2 and #path[1].edges == 1 then   -- a single wire: put its two ends side by side
+    top = top or farthest(start)
+    local path = { top, #top.edges == 1 and other(top.edges[1], top) or nil }
+    if path[2] and #path[2].edges > 1 then return path[2].kind == "join" and path[2] or top end
+    if #path == 1 then return top end
+    do   -- a single wire: put its two ends side by side
         local e = path[1].edges[1]
         local middle = { key = "wire", kind = "wire", edges = {} }
         for i, n in ipairs(path) do
@@ -281,9 +279,7 @@ local function topOf(start)
         end
         return middle
     end
-    return #path > 2 and #path[1].edges == 1 and path[2] or path[1]
 end
-
 
 -- Turns the graph into a tree: kids[node] = { {node=, sure=} }, loops[node] = wires that lead
 -- back to something already drawn, height[node] = how far the tree goes on from there.
@@ -314,21 +310,21 @@ local function treeOf(root)
     return kids, loops, height
 end
 
--- Rows from top to bottom. Every line (the main one and each branch) has a depth and entries,
--- the rows that it touches. A row can have: node with its stub, left (a source beside the main
--- line), dot (the join it starts at), inline (the line runs through the device), and from (the
--- line and join that this branch leaves).
+-- Rows from top to bottom. A line is the vertical wire below a join or a device: it has a depth
+-- and entries, the rows that it touches. A row can have: node with its stub, left (a source
+-- beside the first join), dot (the join it starts at), inline (a device that other wires go on
+-- from), and from (the line one level up that leads here).
 local function rowsOf(root)
     local kids, loops, height = treeOf(root)
     local rows, pending = {}, nil
 
-    local function push(line, row, guess)
+    local function push(line, row)
         row.line = line
         rows[#rows + 1] = row
-        line.entries[#line.entries + 1] = { row = row, guess = guess }
+        line.entries[#line.entries + 1] = row
         if pending then
             row.from = pending
-            pending.line.entries[#pending.line.entries + 1] = { row = row }
+            pending.line.entries[#pending.line.entries + 1] = row
             pending = nil
         end
         return row
@@ -340,45 +336,37 @@ local function rowsOf(root)
         return a.node.key < b.node.key
     end
 
-    local function draw(n, depth, sure)
-        local line = { depth = depth, entries = {} }
-        while n do
-            local dot, guess = nil, not sure
-            if n.kind == "join" then dot = n elseif n.kind ~= "wire" then push(line, { node = n, inline = true, sure = sure }, guess); guess = false end
-            local function add(row)
-                row.dot = dot
-                push(line, row, guess)
-                dot, guess = nil, false
-                return row
-            end
-            local left, right, branches, onward = {}, {}, {}, nil
-            for _, k in ipairs(kids[n]) do
-                if height[k.node] == 0 then
-                    local list = depth == 0 and k.node.source and left or right
-                    list[#list + 1] = k
-                else branches[#branches + 1] = k end
-            end
-            table.sort(left, byName); table.sort(right, byName)
-            table.sort(branches, function(a, b)
-                if height[a.node] ~= height[b.node] then return height[a.node] < height[b.node] end
-                return a.node.key < b.node.key
-            end)
-            onward = table.remove(branches)
-            for i = 1, math.max(#left, #right) do
-                local r = right[i] or {}
-                add({ node = r.node, sure = r.sure, left = left[i] })
-            end
-            for _ = 1, loops[n] or 0 do add({ node = { kind = "loop" }, sure = true }) end
-            for _, b in ipairs(branches) do
-                pending = { line = line, dot = dot, sure = b.sure }
-                dot = nil
-                draw(b.node, depth + 1, true)
-            end
-            if dot then add({}) end
-            n, sure = onward and onward.node, onward and onward.sure
+    local function draw(n, depth)
+        local line = { depth = depth, entries = {}, device = n.kind ~= "join" }
+        local dot = n.kind == "join" and n or nil
+        if n.kind ~= "join" and n.kind ~= "wire" then push(line, { node = n, inline = true, sure = true }) end
+        local function add(row)
+            row.dot = dot
+            dot = nil
+            push(line, row)
+        end
+        local left, right, onward = {}, {}, {}
+        for _, k in ipairs(kids[n]) do
+            local list = height[k.node] > 0 and onward or depth == 0 and k.node.source and not n.device and left or right
+            list[#list + 1] = k
+        end
+        table.sort(left, byName); table.sort(right, byName)
+        table.sort(onward, function(a, b)   -- the longest way on comes last
+            if height[a.node] ~= height[b.node] then return height[a.node] < height[b.node] end
+            return a.node.key < b.node.key
+        end)
+        for i = 1, math.max(#left, #right) do
+            local r = right[i] or {}
+            add({ node = r.node, sure = r.sure, left = left[i] })
+        end
+        for _ = 1, loops[n] or 0 do add({ node = { kind = "loop" }, sure = true }) end
+        if dot then add({}) end
+        for _, k in ipairs(onward) do
+            pending = { line = line, sure = k.sure }
+            draw(k.node, depth + 1)
         end
     end
-    draw(root, 0, true)
+    draw(root, 0)
     return rows
 end
 
@@ -394,6 +382,26 @@ local function fold(rows, onlyBare)
             and p.node.state == r.node.state and p.bare == r.bare and p.sure == r.sure then
             p.count = (p.count or 1) + 1
             r.folded = true
+        else out[#out + 1] = r end
+    end
+    return out
+end
+
+-- A long chain of the same device, each with its own join, becomes one row too.
+local function foldChains(rows)
+    local out = {}
+    for i, r in ipairs(rows) do
+        local p, after = out[#out], rows[i + 1]
+        if p and r.from and r.dot and p.dot and r.from.line == p.line and foldable({ node = r.node, left = r.left, inline = r.inline })
+            and p.node and p.node.device and not p.inline and not p.left and p.node.device.name == r.node.device.name
+            and p.node.state == r.node.state and p.sure == r.sure and not (after and after.line == r.line) then
+            p.count, p.chain = (p.count or 1) + 1, true
+            r.folded = true
+            for _, e in ipairs(r.line.entries) do if e ~= r then p.line.entries[#p.line.entries + 1] = e end end
+            r.line.entries = p.line.entries
+            for k = i + 1, #rows do
+                if rows[k].from and rows[k].from.line == r.line then rows[k].from.line = p.line end
+            end
         else out[#out + 1] = r end
     end
     return out
@@ -477,7 +485,15 @@ function Schematic.build(scene, links, nets, keyName)
     end
 
     local picture = { back = C.back, shapes = shapes }
-    local cols = #blocks > 1 and 2 or 1
+    local function heightOf(rows)
+        local h = HEAD_H
+        for _, r in ipairs(rows) do h = h + ROW + (r.gap and 8 or 0) end
+        return h
+    end
+    local total = TITLE_H + 8
+    for _, b in ipairs(blocks) do total = total + heightOf(b.rows) + BLOCK_GAP end
+    local cols = #blocks > 1 and total > MAX_H and 2 or 1
+    local COL_W = cols == 2 and NARROW or WIDE
     local width = PAD * 2 + COL_W * cols + COL_GAP * (cols - 1)
     picture.w = width
     rect(0, 0, width, TITLE_H, C.amber)
@@ -492,7 +508,7 @@ function Schematic.build(scene, links, nets, keyName)
     local netById = {}
     for _, n in ipairs(nets) do netById[n.id] = n end
 
-    local function deviceBox(n, x1, x2, y, color, count, net)
+    local function deviceBox(n, x1, x2, y, color, net, count, chain)
         rect(x1, y - BOX_H / 2, x2 - x1, BOX_H, C.box)
         if n.state then
             rect(x1, y - BOX_H / 2, 4, BOX_H, STATE[n.state])
@@ -510,7 +526,7 @@ function Schematic.build(scene, links, nets, keyName)
             text(right, y, 12, also[1].label, networkColor(also[1]), 1)
             right = right - #also[1].label * CHAR_W - 8
         end
-        local suffix = count and "  x" .. count or ""
+        local suffix = count and "  x" .. count .. (chain and " in a row" or "") or ""
         local room = math.floor((right - x1 - 12) / CHAR_W) - #suffix
         text(x1 + 12, y, 13, shorten(d.name, math.max(6, room)) .. suffix, n.source and color or n.state == "off" and C.muted or C.cream)
     end
@@ -521,13 +537,8 @@ function Schematic.build(scene, links, nets, keyName)
     for _, b in ipairs(blocks) do
         local c = cols == 2 and tops[2] < tops[1] and 2 or 1
         local y0 = tops[c]
-        local function heightOf(rows)
-            local h = HEAD_H
-            for _, r in ipairs(rows) do h = h + ROW + (r.gap and 8 or 0) end
-            return h
-        end
         local rows = b.rows
-        if y0 + heightOf(rows) > MAX_H then rows = fold(rows, false) end
+        if y0 + heightOf(rows) > MAX_H then rows = foldChains(fold(rows, false)) end
         local cut = 0
         while #rows > 1 and y0 + heightOf(rows) + 18 > MAX_H do
             local r = table.remove(rows)
@@ -544,8 +555,12 @@ function Schematic.build(scene, links, nets, keyName)
                 deepest = math.max(deepest, r.line.depth)
             end
             local trunk = x0 + (hasLeft and LEFT_W + STUB or 8)
-            local step = math.min(INDENT, INDENT_ROOM / deepest)
-            local function lineX(l) return trunk + l.depth * step end
+            local step = math.min(INDENT, math.max(0, x9 - trunk - STUB - BOX_MIN) / deepest)
+            local stub = math.max(16, step - 8)
+            local function lineX(l)   -- the wire leaves a device just inside its box
+                if l.device and l.depth > 0 then return trunk + (l.depth - 1) * step + stub + 8 end
+                return trunk + l.depth * step
+            end
 
             text(x0, y0 + HEAD_H / 2 - 2, 15, b.net.label:upper(), color, 0, true)
             local y = y0 + HEAD_H
@@ -561,9 +576,9 @@ function Schematic.build(scene, links, nets, keyName)
                 drawn[l] = true
                 local last = nil
                 for _, e in ipairs(l.entries) do
-                    if not e.row.folded then
-                        if last and e.row.y > last then wire(lineX(l), last, lineX(l), e.row.y, color, not e.guess) end
-                        last = e.row.y
+                    if not e.folded then
+                        if last and e.y > last then line(lineX(l), last, lineX(l), e.y, 3, color) end
+                        last = e.y
                     end
                 end
             end
@@ -576,19 +591,18 @@ function Schematic.build(scene, links, nets, keyName)
                 if r.from then
                     local px = lineX(r.from.line)
                     wire(px, r.y, x, r.y, color, r.from.sure)
-                    if r.from.dot then dot(px, r.y, color, r.from.dot.sure) end
                 end
                 if r.left then
                     wire(x0 + LEFT_W, r.y, x, r.y, color, r.left.sure)
-                    deviceBox(r.left.node, x0, x0 + LEFT_W, r.y, color, nil, b.net)
+                    deviceBox(r.left.node, x0, x0 + LEFT_W, r.y, color, b.net)
                 end
                 local n = r.node
-                local bx = r.inline and x - 8 or x + STUB
+                local bx = r.inline and x - 8 or x + stub
                 if n then
                     if not r.inline and not r.bare then wire(x, r.y, bx, r.y, color, r.sure) end
                     if n.device then
-                        deviceBox(n, bx, x9, r.y, color, r.count, b.net)
-                        if r.bare then text(x + STUB - 4, r.y, 12, "?", C.muted, 1); seen.alone = true end
+                        deviceBox(n, bx, x9, r.y, color, b.net, r.count, r.chain)
+                        if r.bare then text(bx - 4, r.y, 12, "?", C.muted, 1); seen.alone = true end
                     elseif n.kind == "ask" then
                         rect(bx, r.y - 8, 16, 16, C.cream)
                         text(bx + 8, r.y, 13, "?", C.ink, 0.5, true)
