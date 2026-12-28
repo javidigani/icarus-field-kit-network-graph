@@ -32,7 +32,8 @@ on this Windows PC, following the "Manual install" steps in its README.
    https://github.com/UE4SS-RE/RE-UE4SS/releases and extract dwmapi.dll and the ue4ss
    folder into Win64.
 3. Copy the IcarusNetworkGraph folder from the repository into Win64\ue4ss\Mods\, keeping
-   its enabled.txt file. If an older version is there, replace only that folder.
+   its enabled.txt file. If an older version is there, replace only that folder
+   and keep IcarusNetworkGraph_settings.txt in Mods, which holds my settings.
 4. Apart from that folder, only add new files. Don't change, move or delete any existing
    game file, and don't touch my save data.
 5. Before each step, tell me what you will download or copy and where, and wait for my OK.
@@ -57,17 +58,21 @@ No mod manager is needed (no Vortex, no Icarus Mod Manager). You only copy UE4SS
 
 A dedicated server needs nothing installed.
 
+### Updating
+
+Close Icarus and replace the mod's folder with the new one. Your settings are kept beside it, in `ue4ss\Mods\IcarusNetworkGraph_settings.txt`. If you changed settings in `Scripts\main.lua` of an earlier version, set them again in that file.
+
 ## Controls
 
 | Key | Action |
 | --- | --- |
 | F4 | Open or close the graph |
 
-These settings are at the top of `Scripts/main.lua`:
+These settings are in `ue4ss\Mods\IcarusNetworkGraph_settings.txt`, which appears after the first start. Restart the game after a change. Delete the file to go back to the defaults.
 
 | Setting | What it does |
 | --- | --- |
-| `TOGGLE_KEY`, `TOGGLE_NAME` | The key, and its name as shown on the panel |
+| `KEY` | The key that opens the graph (F4) |
 | `RADIUS_M` | How close one of a network's devices must be for the network to appear (100 m) |
 | `MAX_NETWORKS` | How many of the nearest networks to follow (6) |
 
@@ -82,7 +87,7 @@ These settings are at the top of `Scripts/main.lua`:
 
 ## Uninstall
 
-Delete the `IcarusNetworkGraph` folder. The mod saves no data. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`; this also stops any other UE4SS mods.
+Delete the `IcarusNetworkGraph` folder, and `IcarusNetworkGraph_settings.txt` beside it. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`; this also stops any other UE4SS mods.
 
 ## Troubleshooting
 
@@ -98,7 +103,8 @@ If a network stays on "Asking the server", the server hasn't sent a usable answe
 
 | Path | What it does |
 | --- | --- |
-| `Scripts/main.lua` | Entry point: settings, key bind, timer |
+| `Scripts/main.lua` | Entry point: default settings, key bind, timer |
+| `Scripts/options.lua` | Reads your settings, and writes the file at the first start |
 | `Scripts/game.lua` | Reads nearby devices and asks the server about their networks |
 | `Scripts/tracker.lua` | Keeps track of devices by name |
 | `Scripts/poller.lua` | Takes turns asking about each network and checks the answers |
