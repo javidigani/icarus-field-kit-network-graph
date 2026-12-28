@@ -86,7 +86,7 @@ local function valueText(r)
     return r.flow == r.max and tostring(r.flow) or (r.flow .. " / " .. r.max)
 end
 
-local function draw(nodes, keyName, limit)
+local function draw(nodes, hint, limit)
     local shapes = {}
     local function rect(x, y, w, h, color) shapes[#shapes + 1] = { t = "rect", x = x, y = y, w = w, h = h, color = color } end
     local function line(x1, y1, x2, y2, w, color)
@@ -99,7 +99,7 @@ local function draw(nodes, keyName, limit)
 
     rect(0, 0, W, TITLE_H, C.amber)
     text(PAD, TITLE_H / 2, 15, "POWER AND WATER NEARBY", C.ink, 0, true)
-    text(W - PAD, TITLE_H / 2, 12, keyName .. " CLOSES", C.ink, 1, true)
+    text(W - PAD, TITLE_H / 2, 12, hint, C.ink, 1, true)
     local y = TITLE_H + 10
 
     if #nodes == 0 then
@@ -184,7 +184,8 @@ local function draw(nodes, keyName, limit)
     return { w = W, h = y, back = C.back, shapes = shapes }, left
 end
 
-function Layout.build(nodes, keyName)
+-- hint: what the key does next, for example "F4 SHOWS WIRING".
+function Layout.build(nodes, hint)
     for _, n in ipairs(nodes) do
         for _, list in ipairs({ n.supply, n.demand }) do
             for _, r in ipairs(list) do
@@ -195,7 +196,7 @@ function Layout.build(nodes, keyName)
     end
     local picture, hidden
     for _, limit in ipairs(ROW_LIMITS) do
-        picture, hidden = draw(nodes, keyName, limit)
+        picture, hidden = draw(nodes, hint, limit)
         if hidden == 0 then break end
     end
     return picture

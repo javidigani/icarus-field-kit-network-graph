@@ -1,6 +1,7 @@
 -- IcarusNetworkGraph
 -- Shows the power, water and other resource networks near you as a dependency graph:
 -- what makes the resource, what uses it, and which networks depend on each other.
+-- A second view shows how the wires and pipes connect the devices.
 -- It only reads game state. It does nothing at all while the panel is closed.
 
 local TOGGLE_KEY, TOGGLE_NAME = Key.F4, "F4"
@@ -14,20 +15,26 @@ local Poller = require("poller")
 local Model = require("model")
 local Layout = require("layout")
 local Panel = require("panel")
+local Wires = require("wires")
+local Schematic = require("schematic")
 
 local function log(msg) print("[IcarusNetworkGraph] " .. msg .. "\n") end
 Game.log, Panel.log = log, log
 require("tracker").log = log
 
-local open, asking = false, false
+local VIEWS = { "graph", "wiring" }   -- the key steps through these, then closes
+local view, asking = 0, false      -- 0 is closed
+local scene, links, picture, mapped
 local lastError = nil
 local world, clock = nil, 0
 local poller, namer, logged
-local nets, links, netsOf, scannedAt = {}, {}, {}, nil
+local nets, shared, netsOf, scannedAt = {}, {}, {}, nil
 
 local function reset()
     namer, logged = Model.newNamer(), {}
-    nets, links, netsOf, scannedAt = {}, {}, {}, nil
+    nets, shared, netsOf, scannedAt = {}, {}, {}, nil
+    scene, links, picture, mapped = nil, nil, nil, nil
+    Game.forgetShapes()
     -- Two server updates plus some time for the answer to travel.
     local wait = math.min(6, math.max(1.5, Game.updateSeconds() * 2 + 0.5))
     poller = Poller.new({
@@ -55,9 +62,15 @@ local function logOnce(label, id, d)
         #d.supplyDevices, #d.demandDevices, #d.storageDevices))
 end
 
+local function logLinks(l, runs, devices)
+    local s = string.format("wiring: %d runs, %d devices; links: %d from the world's records, %d told by devices, %d worked out",
+        runs, devices, l.exact, l.told, l.guessed)
+    if s ~= mapped then mapped = s; log(s) end
+end
+
 local function tick()
     clock = clock + TICK_MS / 1000
-    if not open and not asking then return end
+    if view == 0 and not asking then return end
 
     local pc = Game.controller()
     local w = pc and pc:GetWorld()
@@ -65,7 +78,7 @@ local function tick()
     local address = w:GetAddress()
     if address ~= world then
         world, asking = address, false
-        if not open then return end
+        if view == 0 then return end
         Game.enterWorld(address)
         reset()
     end
@@ -76,7 +89,7 @@ local function tick()
         if poller then poller:interrupt() end
         return Panel.hide(address)
     end
-    if not open then
+    if view == 0 then
         Game.stopAsking()
         asking = false
         return
@@ -85,8 +98,14 @@ local function tick()
     if not scannedAt or clock - scannedAt >= RESCAN_SECONDS then
         scannedAt = clock
         local n, l, o = Game.nearby(pc, RADIUS_M)
-        nets, links, netsOf = n or {}, l or {}, o or {}
+        nets, shared, netsOf = n or {}, l or {}, o or {}
         for i = #nets, MAX_NETWORKS + 1, -1 do nets[i] = nil end
+        if VIEWS[view] == "wiring" then
+            scene = Game.wires(pc, nets, RADIUS_M, clock)
+            links = scene and Wires.link(scene)
+            picture = nil
+            if scene and scene.complete then logLinks(links, #scene.runs, #scene.devices) end
+        end
     end
     local ids = {}
     for i, n in ipairs(nets) do
@@ -101,7 +120,12 @@ local function tick()
         n.data, n.trend = a and a.data, a and a.trend
         if a then logOnce(n.label, n.id, a.data) end
     end
-    Panel.draw(pc, address, Layout.build(Model.build(nets, links), TOGGLE_NAME))
+    if VIEWS[view] == "wiring" then
+        picture = picture or Schematic.build(scene, links, nets, TOGGLE_NAME)   -- once per scan
+        Panel.draw(pc, address, picture)
+    else
+        Panel.draw(pc, address, Layout.build(Model.build(nets, shared), TOGGLE_NAME .. " SHOWS WIRING"))
+    end
 end
 
 LoopInGameThreadWithDelay(TICK_MS, function()
@@ -114,12 +138,12 @@ end)
 
 RegisterKeyBind(TOGGLE_KEY, function()
     ExecuteInGameThread(function()
-        open = not open
+        view = (view + 1) % (#VIEWS + 1)
         scannedAt = nil
         if poller then poller:interrupt() end
-        if not open and world then pcall(Panel.hide, world) end
-        log(open and "opened" or "closed")
+        if view == 0 and world then pcall(Panel.hide, world) end
+        log(VIEWS[view] and VIEWS[view] .. " opened" or "closed")
     end)
 end)
 
-log("loaded, " .. TOGGLE_NAME .. " opens the power and water graph")
+log("loaded, " .. TOGGLE_NAME .. " opens the power and water graph, then the wiring")

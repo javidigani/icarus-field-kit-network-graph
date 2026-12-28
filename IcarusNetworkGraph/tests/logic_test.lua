@@ -2,6 +2,7 @@
 --   lua IcarusNetworkGraph/tests/logic_test.lua
 package.path = "IcarusNetworkGraph/Scripts/?.lua;" .. package.path
 local Model, Poller, Layout = require("model"), require("poller"), require("layout")
+local Wires, Schematic = require("wires"), require("schematic")
 
 local passed = 0
 local function check(cond, what) if not cond then error("FAILED: " .. what, 2) end; passed = passed + 1 end
@@ -110,6 +111,164 @@ do
     for _, s in ipairs(Layout.build(nodes, "F4").shapes) do if s.t == "text" then seen[s.text] = true end end
     for _, t in ipairs({ "Organic Residue Cleanser", "Powered Creature Deterrent", "Electric Stove", "off", "idle", "1 off", "Basic Wall Light  x3" }) do
         check(seen[t], "shows " .. t)
+    end
+end
+
+-- Wiring. A small base in metres: a generator, a trunk with a branch to a furnace, a light at
+-- the end, two devices close together, a pipe that crosses the trunk and a wire to nowhere.
+local function base(o)
+    local function p(x, y) return { x = x * 100, y = y * 100, z = 0 } end
+    local function run(id, net, ...)
+        local pts = {}
+        for i, q in ipairs({ ... }) do pts[i] = p(q[1], q[2]) end
+        return { id = id, net = net, points = pts }
+    end
+    local function dev(name, x, y, net, pointer)
+        local d = p(x, y)
+        d.id, d.name, d.nets, d.plugs, d.runs = name, name, { [net] = true }, { [net] = p(x, y) }, {}
+        if o.told and pointer then d.runs[pointer] = true end
+        return d
+    end
+    local s = { player = { x = 0, y = 0, z = 0, yaw = 90 }, radius = 10000, complete = true,
+        runs = { run("trunk1", "p", { -10, 0 }, { 0, 0 }), run("trunk2", "p", { 0, 0 }, { 10, 0 }),
+            run("branch", "p", { 0, 0 }, { 0, 5 }), run("between", "p", { 0, 5 }, { 3, 8 }),
+            run("stray", "p", { -5, -5 }, { -8, -5 }), run("pipe", "w", { 5, -6 }, { 5, 6 }) },
+        devices = { dev("Generator", -10, 0, "p", "trunk1"), dev("Light", 10, 0, "p", "trunk2"),
+            dev("Left", 2.5, 8, "p", "between"), dev("Right", 3.5, 8, "p"), dev("Sink", 5, 6, "w", "pipe"), dev("Barrel", 5, -6, "w") } }
+    if o.host then
+        for _, r in ipairs(s.runs) do r.known = { joins = {}, devices = {} } end
+        local known = {}
+        for _, r in ipairs(s.runs) do known[r.id] = r.known end
+        known.trunk1.joins = { { run = "trunk2", index = 1, otherIndex = 0 }, { run = "branch", index = 1, otherIndex = 0 } }
+        known.trunk2.joins = { { run = "trunk1", index = 0, otherIndex = 1 } }
+        known.branch.joins = { { run = "between", index = 1, otherIndex = 0 } }
+        known.trunk1.devices = { { device = "Generator", side = "first" } }
+        known.trunk2.devices = { { device = "Light", side = "last" } }
+        known.between.devices = { { device = "Right", side = "last" } }
+        known.pipe.devices = { { device = "Barrel", side = "first" }, { device = "Sink", side = "last" } }
+    end
+    return s
+end
+local function ends(s, id) for _, r in ipairs(s.runs) do if r.id == id then return r.ends end end end
+local function texts(s, l)
+    local out = {}
+    local nets = { { id = "p", label = "Power 1", resource = "Energy" }, { id = "w", label = "Water 1", resource = "Water" } }
+    local pic = Schematic.build(s, l, nets, "F4")
+    for _, q in ipairs(pic.shapes) do
+        if q.t == "text" then out[q.text] = true end
+        if q.t == "rect" then check(q.x >= 0 and q.x + q.w <= pic.w and q.y >= 0 and q.y + q.h <= pic.h, "diagram stays inside the panel") end
+        if q.t == "line" then check(math.min(q.x1, q.x2) >= 0 and math.max(q.x1, q.x2) <= pic.w and math.max(q.y1, q.y2) <= pic.h, "wires stay inside the panel") end
+    end
+    return out
+end
+
+-- Hosting: the world's records decide, also where two devices are equally close.
+do
+    local s = base({ host = true, told = true })
+    local l = Wires.link(s)
+    check(l.guessed == 0 and #l.joins == 2, "hosting guesses nothing")
+    local e = ends(s, "between").last
+    check(#e.devices >= 1 and e.devices[1].device.name == "Right" and e.devices[1].sure and not e.either, "hosting uses the recorded device")
+    check(ends(s, "stray").first.loose and ends(s, "stray").last.loose, "hosting shows a loose wire")
+    check(not ends(s, "trunk1").last.loose, "a joined end isn't loose")
+    local t = texts(s, l)
+    check(t["Joined"] and not t["Joined, worked out"] and not t["Link, worked out"] and t["Loose end"], "hosting key")
+    check(l.joins[1].net == "p" and l.joins[2].net == "p", "a pipe crossing a wire is not a join")
+end
+
+-- Dedicated server or someone else's world: devices tell which run they use, the rest is worked out.
+do
+    local s = base({ told = true })
+    local l = Wires.link(s)
+    check(l.exact == 0 and l.told == 4, "uses what devices tell")
+    check(ends(s, "trunk1").first.devices[1].sure, "a told link is certain")
+    check(ends(s, "between").last.devices[1].device.name == "Left" and not ends(s, "between").last.either, "a told link settles a tie")
+    local barrel = ends(s, "pipe").first.devices[1]
+    check(barrel.device.name == "Barrel" and not barrel.sure, "a device that tells nothing is worked out")
+    check(#l.joins == 2 and not l.joins[1].sure, "joins are worked out")
+    check(texts(s, l)["Joined, worked out"], "worked out joins are marked")
+end
+
+-- The same without any help from the devices.
+do
+    local s = base({})
+    local l = Wires.link(s)
+    local e = ends(s, "between").last
+    check(l.told == 0 and #e.devices == 2 and e.either and not e.devices[1].sure, "doesn't pick between two close devices")
+    local t = texts(s, l)
+    check(t["Left or Right"] and t["?"] and t["Link, worked out"], "guesses are marked")
+    s = base({}); s.devices[4].runs.trunk2 = true
+    Wires.link(s)
+    e = ends(s, "between").last
+    check(#e.devices == 1 and e.devices[1].device.name == "Left", "a device on another run is the less likely one")
+end
+
+-- Records that couldn't be read must not turn every wire into a loose end.
+do
+    local s = base({ told = true })
+    for _, r in ipairs(s.runs) do r.known = { joins = {}, devices = {} } end
+    local l = Wires.link(s)
+    check(#l.joins == 2 and not ends(s, "trunk1").last.loose, "empty records fall back to working it out")
+    s = base({}); s.complete = false
+    Wires.link(s)
+    check(not ends(s, "stray").last.loose, "nothing is loose while wires are still being read")
+    s = base({}); s.radius = 600
+    Wires.link(s)
+    check(not ends(s, "stray").last.loose, "ends out of range are not called loose")
+end
+
+-- An exact end whose device is out of range is not loose.
+do
+    local s = base({ host = true })
+    table.remove(s.devices, 1)
+    Wires.link(s)
+    check(not ends(s, "trunk1").first.loose, "a device out of range still counts")
+end
+
+-- Two wires that meet at a device: the line runs through the device, without an extra join.
+do
+    local function pt(x) return { x = x, y = 0, z = 0 } end
+    local function dev(name, x) local d = pt(x); d.id, d.name, d.nets, d.plugs, d.runs = name, name, { p = true }, { p = pt(x) }, {}; return d end
+    local s = { player = pt(0), radius = 10000, complete = true, devices = { dev("Generator", 0), dev("Meter", 500), dev("Lamp", 900) },
+        runs = { { id = "a", net = "p", points = { pt(0), pt(500) } }, { id = "b", net = "p", points = { pt(500), pt(900) } } } }
+    local seen = {}
+    for _, q in ipairs(Schematic.build(s, Wires.link(s), { { id = "p", label = "Power 1", resource = "Energy" } }, "F4").shapes) do
+        if q.t == "text" then seen[q.text] = (seen[q.text] or 0) + 1 end
+    end
+    check(seen.Generator == 1 and seen.Meter == 1 and seen.Lamp == 1, "every device shows once")
+    check(not seen["Joined, worked out"] and not seen["Loops back to this network"], "a device in the line is not a join or a loop")
+end
+
+-- Random wiring, loops included: every device shows once and no box covers another.
+do
+    local seed = 7
+    local function rnd(n) seed = (seed * 1103515245 + 12345) % 2147483648; return seed // 65536 % n end
+    for size = 2, 40 do
+        local s = { player = { x = 0, y = 0, z = 0 }, radius = 100000, complete = true, runs = {}, devices = {} }
+        for i = 1, size do
+            local p = { x = i * 1000, y = rnd(20) * 1000, z = 0 }
+            s.devices[i] = { id = "d" .. i, name = "Device " .. i, nets = { p = true }, plugs = {}, runs = {}, x = p.x, y = p.y, z = 0 }
+            if i > 1 then
+                local o = s.devices[1 + rnd(i - 1)]
+                s.runs[#s.runs + 1] = { id = "r" .. i, net = "p", points = { p, { x = o.x, y = o.y + rnd(2) * 500, z = 0 }, { x = o.x, y = o.y, z = 0 } } }
+            end
+            if i % 5 == 0 then
+                local o = s.devices[1 + rnd(i - 1)]
+                s.runs[#s.runs + 1] = { id = "x" .. i, net = "p", points = { p, { x = o.x, y = o.y, z = 0 } } }
+            end
+        end
+        local names, boxes = {}, {}
+        for _, q in ipairs(Schematic.build(s, Wires.link(s), { { id = "p", label = "Power 1", resource = "Energy" } }, "F4").shapes) do
+            if q.t == "text" and q.text:find("^Device") then names[q.text] = (names[q.text] or 0) + 1 end
+            if q.t == "rect" and q.h == 22 and q.w > 50 then
+                for _, b in ipairs(boxes) do check(q.y + 22 <= b.y or b.y + 22 <= q.y or q.x + q.w <= b.x or b.x + b.w <= q.x, "boxes don't overlap") end
+                boxes[#boxes + 1] = q
+            end
+        end
+        for i = 1, size do
+            check(size > 25 or names["Device " .. i] == 1, "device " .. i .. " of " .. size .. " shows once")
+            check((names["Device " .. i] or 0) <= 1, "no device shows twice")
+        end
     end
 end
 
