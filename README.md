@@ -163,6 +163,7 @@ If a network stays on "Asking the server", the server hasn't sent a usable answe
 | `Scripts/panel.lua` | Draws both views in the game |
 | `tests/logic_test.lua` | Checks the logic outside the game: `lua IcarusVanillaPlus_NetworkGraph/tests/logic_test.lua` (Lua 5.4) |
 | `docs/` | Interactive simulation of the graph and the wiring diagram, see [docs/README.md](docs/README.md) |
+| `.github/` | Makes a draft release with the mod's zip, started by hand from the Actions tab |
 
 Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks, storage and the wiring diagram have not been checked in the game yet.
 
