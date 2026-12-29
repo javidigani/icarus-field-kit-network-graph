@@ -151,6 +151,7 @@ If a network stays on "Asking the server", the server hasn't sent a usable answe
 | --- | --- |
 | `Scripts/main.lua` | Entry point: default settings, key bind, timer |
 | `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
+| `Scripts/bar.lua` | Tells the optional Icarus Vanilla+ icon bar when to light this mod's icon |
 | `Scripts/options.lua` | Reads your settings, and writes the file at the first start |
 | `Scripts/game.lua` | Reads nearby devices and asks the server about their networks |
 | `Scripts/tracker.lua` | Keeps track of devices by name |

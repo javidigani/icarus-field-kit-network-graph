@@ -31,6 +31,7 @@ local Poller = require("poller")
 local Model = require("model")
 local Layout = require("layout")
 local Panel = require("panel")
+local Bar = require("bar")
 local Wires = require("wires")
 local Schematic = require("schematic")
 
@@ -150,6 +151,7 @@ LoopInGameThreadWithDelay(TICK_MS, function()
         lastError = tostring(err)
         log("error: " .. lastError)
     end
+    Bar.tell(TOGGLE_NAME, Panel.isShown())
 end)
 
 RegisterKeyBind(TOGGLE_KEY, function()

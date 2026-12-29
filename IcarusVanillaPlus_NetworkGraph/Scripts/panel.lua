@@ -188,6 +188,8 @@ function Panel.hide(world)
     end
 end
 
+function Panel.isShown() return ui ~= nil and ui.visible == true end
+
 function Panel.draw(pc, world, picture)
     dropStale(world)
     if not ui then build(pc, world) end
