@@ -63,6 +63,8 @@ A dedicated server needs nothing installed.
 | --- | --- |
 | F4 | Open or close the graph |
 
+To try a base's power and water without starting the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
+
 These settings are at the top of `Scripts/main.lua`:
 
 | Setting | What it does |
@@ -106,6 +108,7 @@ If a network stays on "Asking the server", the server hasn't sent a usable answe
 | `Scripts/layout.lua` | Arranges the graph |
 | `Scripts/panel.lua` | Draws the graph in the game |
 | `tests/logic_test.lua` | Checks the logic outside the game: `lua IcarusNetworkGraph/tests/logic_test.lua` (Lua 5.4) |
+| `docs/` | Interactive simulation of the graph, see [docs/README.md](docs/README.md) |
 
 Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks and storage have not been checked in the game yet.
 

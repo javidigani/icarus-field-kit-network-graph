@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Network graph simulation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600&family=Saira:wght@300;400;600&display=swap">
+<style>
+:root{--ground:#17434d;--shade:#1f5561}
+:root{color-scheme:dark;--amber:#fcb826;--sage:#a4b388;--ink:#dee0be;--mute:#a9a992;--back:#141414;--row:#30302e;--line:#5a5c4e;--red:#ee543a;--green:#78c85a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:300 17px/1.5 Saira,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:26px max(16px,2vw) 44px}
+h1,h2,h3,.bar,.btn{font-family:Oxanium,Saira,system-ui,sans-serif}
+h1{font-size:36px;line-height:1.05;margin:0 0 8px;font-weight:600;color:#fff}
+header p{margin:0 0 20px;max-width:68ch}
+a{color:var(--amber)}b,strong{font-weight:600}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn{min-height:44px;padding:8px 16px;background:var(--row);border:1px solid var(--line);color:var(--ink);font-size:16px;font-weight:600}
+.btn:hover{background:#4a4a44}.btn:disabled{opacity:.45;cursor:default}
+.btn.go,.btn[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#14120e}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{background:var(--amber);color:#14120e;font-weight:600;padding:5px 12px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.panel{background:var(--back);border:1px solid #40403e;padding:16px}
+.panel h2{margin:0 0 10px;font-size:19px;font-weight:600;color:#fff}
+.rules{margin-top:22px;background:var(--back);padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px}
+.rules h2{margin:0 0 3px;font-size:18px;font-weight:600;color:#fff}.rules p{margin:0}
+.note{margin:0;background:var(--shade);padding:12px 20px;font-size:15px}
+input[type=range],input[type=checkbox]{accent-color:var(--amber)}
+input[type=checkbox]{width:20px;height:20px;flex:none;margin:0}
+input[type=text],textarea{background:var(--row);border:1px solid var(--line);padding:8px 10px;font-size:16px;border-radius:0}
+@media(max-width:760px){.rules{grid-template-columns:minmax(0,1fr)}h1{font-size:31px}}
+#app{display:grid;gap:16px}#ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 32px}#ctl>div{align-self:start}
+#view{overflow-x:auto;background:#0f2f37;padding:12px}
+#g{display:block;width:100%;min-width:620px;font-family:Saira,system-ui,sans-serif}
+#closed{padding:150px 20px;text-align:center;margin:0}
+h3{font-size:17px;font-weight:600;margin:0 0 6px}
+.d{display:grid;grid-template-columns:minmax(0,1fr) auto 68px;gap:8px;align-items:center;padding:3px 0}
+.d span{line-height:1.2}
+.n{display:flex;align-items:center}.n button{width:40px;height:44px;background:var(--row);border:1px solid var(--line);font-size:20px}.n button:disabled{opacity:.4}.n output{width:30px;text-align:center}
+select{width:100%;height:44px;background:var(--row);border:1px solid var(--line);padding:0 6px;border-radius:0;font-size:16px}
+.tools{margin-bottom:14px}
+@media(max-width:1080px){#ctl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){#ctl{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<header><h1>Network graph simulation</h1>
+<p>Press F4 near your base and see what makes power and water, what uses it, and what runs short. Break two machines and follow the trouble from power to water.</p></header>
+<div class="tools"><button class="btn go" id="f4">F4: open or close</button><button class="btn" data-p="fail">Break two machines</button><button class="btn" data-p="dry">Plant 30 more crops</button><button class="btn" data-p="reset">Start over</button></div>
+<div id="app"><div id="view" tabindex="0" aria-label="The graph"><svg id="g" role="img"></svg><p id="closed" hidden>The graph is closed. Press F4 to open it.</p></div>
+<section class="panel" id="ctl"></section></div>
+<section class="rules">
+<div><h2>Left to right</h2><p>What makes and stores a resource is on the left, the network is in the middle, and what uses it is on the right. Thicker lines carry more.</p></div>
+<div><h2>Edge colours</h2><p>Green devices are on, amber ones are idle and grey ones are off. A red line means that a device gets less than it needs.</p></div>
+<div><h2>One network can sink another</h2><p>The water pump runs on Power 1, so it says "needs Power 1", and turns red when that network is short. Networks that others depend on come first.</p></div>
+<div><h2>It only shows</h2><p>The mod never switches a device or changes a priority. It follows up to six networks that have a device within 100 m of you.</p></div>
+</section>
+<p class="note">The panel's layout, texts, limits and colours follow the mod's own code. The base is made up. So are most of the numbers, how a shortage is shared out, and how a pump slows down on low power. The fonts are close matches. Code: <a href="https://github.com/javidigani/icarus-network-graph">javidigani/icarus-network-graph</a></p>
+</main>
+<script>{
+const $=id=>document.getElementById(id);
+// ---- The mod's model.lua ----
+const TIGHT=.9,TYPE={Energy:'Power',Water:'Water'},ORDER={on:1,idle:2,off:3};
+function status(d){const short=d.demand-d.satisfied,max=d.maxSupply;
+ if(d.demand<=0)return max<=0?['idle','Nothing running']:['ok',max+' spare'];
+ if(short>0)return d.supply<=0?['bad','No supply']:['bad','Short by '+short];
+ if(d.demand>max)return ['warn',`Using storage, ${d.demand-max} over`];
+ if(d.demand>=max*TIGHT)return ['warn',`Almost full, ${max-d.demand} spare`];
+ return ['ok',max-d.demand+' spare']}
+const groups=l=>l.map(g=>({...g,count:g.on+g.idle+g.off,state:g.on>0?'on':g.idle>0?'idle':'off',notes:[]})).sort((a,b)=>b.flow-a.flow||ORDER[a.state]-ORDER[b.state]||b.max-a.max||(a.name<b.name?-1:1));
+function model(nets,links){
+ const nodes=nets.map(n=>{const d=n.data,[level,statusText]=status(d),storage=d.storage.map(s=>({...s,notes:[]}));
+  const cap=storage.reduce((t,s)=>t+s.capacity,0),stored=storage.reduce((t,s)=>t+s.stored,0);
+  return {...n,supply:groups(d.supplyDevices),demand:groups(d.demandDevices),storage,needs:{},level,statusText,totals:d,...(cap?{capacity:cap,stored,trend:n.trend}:{})}});
+ for(const l of links)for(const from of nodes)for(const to of nodes){if(from===to||!l.nets.includes(from.id)||!l.nets.includes(to.id))continue;
+  const user=from.demand.find(g=>g.name===l.name),maker=to.supply.find(g=>g.name===l.name);
+  if(user&&maker){user.notes.push({text:'feeds '+to.label});const bad=from.level==='bad';maker.notes.push({text:'needs '+from.label+(bad?' (short)':''),bad});to.needs[from.id]=true}}
+ const out=[],done={};const visit=n=>{if(done[n.id])return;done[n.id]=1;for(const o of nodes)if(n.needs[o.id])visit(o);out.push(n)};nodes.forEach(visit);return out}
+// ---- The mod's layout.lua ----
+const W=800,PAD=14,HUB_X=320,RIGHT_X=536,COL_W=250,HUB_W=160,HUB_H=100,TITLE_H=28,HEAD_H=28,ROW_H=24,NOTE_H=15,GAP=5,BLOCK_GAP=16,LIMITS=[12,9,6],MAX_H=900;
+const C={amber:'#fcb826',ink:'#14120e',cream:'#dee0be',muted:'#969682',box:'#30302e',red:'#ee543a',green:'#78c85a',track:'#50504c'};
+const RES={Energy:C.amber,Water:'#54aaeb'},LEVEL={ok:C.green,warn:C.amber,bad:C.red,idle:C.muted},STATE={on:C.green,idle:C.amber,off:C.muted};
+const shorten=(s,max)=>s.length<=max?s:s.slice(0,max-1)+'…';
+function limitRows(rows,limit){if(rows.length<=limit)return rows;
+ const rest={flow:0,max:0,count:1,on:0,idle:0,off:0,state:'off',notes:[]};
+ for(const r of rows.slice(limit-1)){rest.flow+=r.flow;rest.max+=r.max||0;for(const s of['on','idle','off'])rest[s]+=r[s]||0;if(r.state==='on'||(r.state==='idle'&&rest.state==='off'))rest.state=r.state}
+ rest.name=`+${rows.length-limit+1} more kinds`;const p=['on','idle','off'].filter(s=>rest[s]>0).map(s=>rest[s]+' '+s);if(p.length)rest.notes=[{text:p.join(', ')}];
+ return [...rows.slice(0,limit-1),rest]}
+const rowH=r=>ROW_H+r.notes.length*NOTE_H,colH=rows=>rows.reduce((h,r,i)=>h+rowH(r)+(i?GAP:0),0);
+function leftRows(n,limit){const a=limitRows(n.supply,Math.max(1,limit-Math.min(2,n.storage.length)));return [...a,...limitRows(n.storage,Math.max(1,limit-a.length))]}
+const value=r=>r.capacity?Math.floor(r.stored/Math.max(1,r.capacity)*100+.5)+'% full':r.flow===0&&r.state!=='on'?r.state:r.flow===r.max?String(r.flow):`${r.flow} / ${r.max}`;
+function draw(nodes,limit){const S=[];let left=0;
+ const rect=(x,y,w,h,color)=>S.push({t:'rect',x,y,w,h,color}),line=(x1,y1,x2,y2,w,color)=>S.push({t:'line',x1,y1,x2,y2,w,color});
+ const text=(x,y,size,s,color,align=0,title=false)=>S.push({t:'text',x,y,size,text:s,color,align,title});
+ rect(0,0,W,TITLE_H,C.amber);text(PAD,TITLE_H/2,15,'POWER AND WATER NEARBY',C.ink,0,true);text(W-PAD,TITLE_H/2,12,'F4 CLOSES',C.ink,1,true);
+ let y=TITLE_H+10;
+ const device=(r,x,top,side,net,share)=>{const h=rowH(r);rect(x,top,COL_W,h,C.box);rect(x,top,4,h,STATE[r.state]);
+  const v=value(r),suffix=r.count>1?'  x'+r.count:'',room=Math.floor((COL_W-30)/7)-v.length-suffix.length;
+  text(x+12,top+ROW_H/2,13,shorten(r.name,Math.max(8,room))+suffix,r.state==='off'?C.muted:C.cream);text(x+COL_W-8,top+ROW_H/2,13,v,C.cream,1);
+  r.notes.forEach((n,i)=>text(x+12,top+ROW_H+(i+.5)*NOTE_H-2,11,n.text,n.bad?C.red:C.muted));
+  const mid=top+h/2;let color=r.flow>0?RES[net.resource]:C.track;if(side==='right'&&r.flow<r.max&&net.level==='bad'&&r.state!=='off')color=C.red;
+  const thick=r.flow>0?1.5+5*share:1;if(side==='left')line(x+COL_W,mid,HUB_X,net.hubMid,thick,color);else line(HUB_X+HUB_W,net.hubMid,x,mid,thick,color)};
+ for(const [i,n] of nodes.entries()){const ls=leftRows(n,limit),rs=limitRows(n.demand,limit),lh=colH(ls),rh=colH(rs),body=Math.max(lh,rh,HUB_H);
+  if(i&&y+HEAD_H+body+BLOCK_GAP>MAX_H){left=nodes.length-i;break}
+  text(PAD,y+HEAD_H/2-2,15,n.label.toUpperCase(),RES[n.resource],0,true);text(W-PAD,y+HEAD_H/2-2,14,n.statusText,LEVEL[n.level],1);y+=HEAD_H;
+  const hubTop=y+(body-HUB_H)/2;n.hubMid=hubTop+HUB_H/2;const biggest=Math.max(1,...ls.map(r=>r.flow),...rs.map(r=>r.flow));
+  for(const [rows,x,side,h] of[[ls,PAD,'left',lh],[rs,RIGHT_X,'right',rh]]){let ry=y+(body-h)/2;for(const r of rows){device(r,x,ry,side,n,r.flow/biggest);ry+=rowH(r)+GAP}}
+  const t=n.totals,R=HUB_X+HUB_W-10,L=HUB_X+10,bw=HUB_W-20;
+  rect(HUB_X,hubTop,HUB_W,HUB_H,C.box);rect(HUB_X,hubTop,HUB_W,3,LEVEL[n.level]);
+  text(L,hubTop+19,12,'Making',C.muted);text(R,hubTop+19,13,t.supply+' / '+t.maxSupply,C.cream,1);text(L,hubTop+38,12,'Needed',C.muted);text(R,hubTop+38,13,String(t.demand),C.cream,1);
+  rect(L,hubTop+54,bw,8,C.track);const used=t.maxSupply>0?Math.min(1,t.demand/t.maxSupply):t.demand>0?1:0;if(used>0)rect(L,hubTop+54,bw*used,8,LEVEL[n.level]);
+  if(n.capacity){text(L,hubTop+80,12,'Stored',C.muted);text(R,hubTop+80,12,Math.floor(n.stored/n.capacity*100+.5)+'%'+(n.trend?', '+n.trend:''),n.trend==='draining'?C.amber:C.cream,1)}
+  else text(HUB_X+HUB_W/2,hubTop+80,12,'No storage',C.muted,.5);
+  y+=body+BLOCK_GAP}
+ if(left)y+=20;
+ return {h:y,shapes:S,left}}
+function layout(nodes){for(const n of nodes)for(const l of[n.supply,n.demand])for(const r of l)if(r.on>0){const p=[];if(r.idle)p.push(r.idle+' idle');if(r.off)p.push(r.off+' off');if(p.length)r.notes.unshift({text:p.join(', ')})}
+ let pic;for(const l of LIMITS){pic=draw(nodes,l);if(!pic.left)break}return pic}
+// ---- The made-up base ----
+const start=()=>[
+ {net:'p',side:'make',name:'Biofuel Generator',each:5000,n:1,state:'on'},{net:'p',side:'make',name:'Wind Turbine',each:1750,n:3,state:'on'},
+ {net:'p',side:'use',name:'Organic Residue Cleanser',each:2500,n:1,state:'on'},{net:'p',side:'use',name:'Powered Creature Deterrent',each:1500,n:1,state:'on'},{net:'p',side:'use',name:'Heavy Air Conditioner',each:250,n:2,state:'on'},{net:'p',side:'use',name:'Basic Wall Light',each:150,n:3,state:'on'},{net:'p',side:'use',name:'Electric Furnace',each:2500,n:1,state:'idle'},
+ {net:'both',side:'make',name:'Water Pump',each:50,power:150,n:1,state:'on'},{net:'w',side:'store',name:'Water Tank',each:400,n:1,state:'on'},{net:'w',side:'use',name:'Crop Plot',each:2,n:12,state:'on'},{net:'w',side:'use',name:'Kitchen Sink',each:5,n:1,state:'idle'}];
+let base=start(),tank=248,trend='filling',isOpen=true;
+const by=n=>base.find(d=>d.name===n);
+const dev=(d,flow,max)=>({name:d.name,flow,max,on:d.state==='on'?d.n:0,idle:d.state==='idle'?d.n:0,off:d.state==='off'?d.n:0});
+// Splits what is available over the devices in proportion to what they ask for.
+function share(list,want,have){let left=have;const total=want.reduce((a,b)=>a+b,0);return list.map((d,i)=>{const f=i===list.length-1?Math.min(want[i],left):Math.min(want[i],Math.round(total?have*want[i]/total:0),left);left-=f;return dev(d,f,want[i])})}
+const on=d=>d.state==='on'?d.n:0;
+function solve(dt){
+ const pump=by('Water Pump'),pm=base.filter(d=>d.net==='p'&&d.side==='make'&&d.n),pu=[...base.filter(d=>d.net==='p'&&d.side==='use'&&d.n),...(pump.n?[pump]:[])];
+ const cap=pm.map(d=>on(d)*d.each),want=pu.map(d=>on(d)*(d.power||d.each)),sum=a=>a.reduce((x,y)=>x+y,0);
+ const max=sum(cap),need=sum(want),got=Math.min(max,need);
+ const power={supply:max,maxSupply:max,demand:need,satisfied:got,supplyDevices:share(pm,cap,max),demandDevices:share(pu,want,got),storage:[]};
+ const strength=need?got/need:0,wm=on(pump)*pump.each,can=Math.floor(wm*strength),wu=base.filter(d=>d.net==='w'&&d.side==='use'&&d.n),ww=wu.map(d=>on(d)*d.each),wn=sum(ww);
+ const store=by('Water Tank'),size=store.n*store.each;tank=Math.min(tank,size);
+ const supply=tank<size?can:Math.min(can,wn),fromTank=Math.min(tank,Math.max(0,wn-supply)),met=Math.min(wn,supply+(tank>.5?wn:0)),flow=supply-met;
+ trend=flow>0&&tank<size?'filling':flow<0&&fromTank>0?'draining':null;tank=Math.max(0,Math.min(size,tank+flow*dt));
+ const water={supply,maxSupply:wm,demand:wn,satisfied:met,supplyDevices:pump.n?[dev(pump,supply,wm)]:[],demandDevices:share(wu,ww,met),storage:size?[{name:store.name,count:store.n,stored:Math.round(tank),capacity:size,flow:Math.abs(flow),state:'on'}]:[]};
+ const nets=[{id:'w',label:'Water 1',resource:'Water',data:water,trend},{id:'p',label:'Power 1',resource:'Energy',data:power}];
+ return nets.filter(n=>n.data.supplyDevices.length+n.data.demandDevices.length)}
+function paint(dt=0){const nets=solve(dt);if(!isOpen)return;
+ const p=layout(model(nets,[{name:'Water Pump',nets:['p','w']}])),A={0:'start',.5:'middle',1:'end'},z={line:0,rect:1,text:2};
+ const g=$('g');g.setAttribute('viewBox',`0 0 ${W} ${p.h}`);g.setAttribute('aria-label',nets.map(n=>n.label+': '+status(n.data)[1]).join('. '));
+ g.innerHTML=`<rect width="${W}" height="${p.h}" fill="#141414"/>`+[...p.shapes].sort((a,b)=>z[a.t]-z[b.t]).map(s=>s.t==='rect'?`<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${s.color}"/>`:s.t==='line'?`<path d="M${s.x1} ${s.y1}L${s.x2} ${s.y2}" stroke="${s.color}" stroke-width="${s.w}"/>`:`<text x="${s.x}" y="${s.y}" font-size="${s.size}" fill="${s.color}" text-anchor="${A[s.align]}" dominant-baseline="central" xml:space="preserve"${s.title?' font-family="Oxanium,sans-serif" font-weight="600"':''}>${s.text}</text>`).join('')}
+function controls(){const row=d=>{const i=base.indexOf(d);return `<div class="d"><span>${d.name}</span><div class="n"><button data-i="${i}" data-s="-1" aria-label="One ${d.name} less" ${d.n?'':'disabled'}>−</button><output>${d.n}</output><button data-i="${i}" data-s="1" aria-label="One ${d.name} more" ${d.n<60?'':'disabled'}>+</button></div>${d.side==='store'?'<span></span>':`<select id="st-${i}" data-i="${i}" aria-label="${d.name} state">${['on','idle','off'].map(s=>`<option ${s===d.state?'selected':''}>${s}</option>`).join('')}</select>`}</div>`};
+ $('ctl').innerHTML=`<div><h3>Makes power</h3>${base.filter(d=>d.net==='p'&&d.side==='make').map(row).join('')}</div><div><h3>Uses power</h3>${base.filter(d=>d.net==='p'&&d.side==='use').map(row).join('')}</div><div><h3>Water</h3>${base.filter(d=>d.net!=='p').map(row).join('')}</div>`}
+$('ctl').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const d=base[b.dataset.i];d.n=Math.max(0,Math.min(60,d.n+ +b.dataset.s));controls();paint();const q=$('ctl').querySelector(`[data-i="${b.dataset.i}"][data-s="${b.dataset.s}"]`);if(!q.disabled)q.focus()};
+$('ctl').onchange=e=>{base[e.target.dataset.i].state=e.target.value;paint()};
+const toggle=()=>{isOpen=!isOpen;$('g').style.display=isOpen?'':'none';$('closed').hidden=isOpen;paint()};
+$('f4').onclick=toggle;addEventListener('keydown',e=>{if(e.key==='F4'&&!e.altKey){e.preventDefault();toggle()}});
+document.querySelector('.tools').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;if(p==='reset'){base=start();tank=248}if(p==='fail'){by('Biofuel Generator').n=0;by('Wind Turbine').n=2}if(p==='dry')by('Crop Plot').n=Math.min(60,by('Crop Plot').n+30);if(!isOpen)toggle();controls();paint()});
+controls();paint();setInterval(()=>paint(.2),1000);
+}</script></body></html>
