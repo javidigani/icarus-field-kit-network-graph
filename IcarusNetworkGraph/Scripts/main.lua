@@ -4,9 +4,19 @@
 -- A second view shows how the wires and pipes connect the devices.
 -- It only reads game state. It does nothing at all while the panel is closed.
 
-local TOGGLE_KEY, TOGGLE_NAME = Key.F4, "F4"
-local RADIUS_M = 100          -- a network counts as nearby when one of its devices is this close
-local MAX_NETWORKS = 6        -- nearest networks to follow
+-- What a player can change, in IcarusNetworkGraph_settings.txt in ue4ss\Mods (options.lua).
+local Options = require("options")
+Options.log = function(msg) print("[IcarusNetworkGraph] " .. msg .. "\n") end
+local source = debug.getinfo(1, "S").source:gsub("^@", "")
+local cfg = Options.load(source:match("^(.*)[/\\][Ss]cripts[/\\]") or ".", {
+    { "KEY", "F4", "The key that opens and closes the graph: F1-F12 or a letter" },
+    { "RADIUS_M", 100, "A network counts as nearby when one of its devices is within this many metres" },
+    { "MAX_NETWORKS", 6, "How many of the nearest networks to follow" },
+})
+if not Key[cfg.KEY] then Options.log("unknown KEY in the settings: " .. cfg.KEY .. ", using F4"); cfg.KEY = "F4" end
+
+local TOGGLE_KEY, TOGGLE_NAME = Key[cfg.KEY], cfg.KEY
+local RADIUS_M, MAX_NETWORKS = cfg.RADIUS_M, cfg.MAX_NETWORKS
 local TICK_MS = 250
 local RESCAN_SECONDS = 1
 
