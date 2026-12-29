@@ -79,6 +79,8 @@ These settings are in `ue4ss\Mods\IcarusNetworkGraph_settings.txt`, which appear
 | `RADIUS_M` | How close one of a network's devices must be for the network to appear (100 m) |
 | `MAX_NETWORKS` | How many of the nearest networks to follow (6) |
 
+To try a base's power and water without starting the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
+
 ## Reading the graph
 
 - **Left to right:** what makes and stores the resource, the network itself, and what uses it. Networks in Icarus are shared pools, so devices link to the network and not to each other. Thicker lines carry more.
@@ -140,6 +142,7 @@ If a network stays on "Asking the server", the server hasn't sent a usable answe
 | `Scripts/schematic.lua` | Arranges the wiring diagram |
 | `Scripts/panel.lua` | Draws both views in the game |
 | `tests/logic_test.lua` | Checks the logic outside the game: `lua IcarusNetworkGraph/tests/logic_test.lua` (Lua 5.4) |
+| `docs/` | Interactive simulation of the graph, see [docs/README.md](docs/README.md) |
 
 Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks, storage and the wiring diagram have not been checked in the game yet.
 
