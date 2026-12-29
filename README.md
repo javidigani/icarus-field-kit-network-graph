@@ -63,8 +63,6 @@ A dedicated server needs nothing installed.
 | --- | --- |
 | F4 | Open or close the graph |
 
-To try a base's power and water without starting the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
-
 These settings are at the top of `Scripts/main.lua`:
 
 | Setting | What it does |
@@ -72,6 +70,8 @@ These settings are at the top of `Scripts/main.lua`:
 | `TOGGLE_KEY`, `TOGGLE_NAME` | The key, and its name as shown on the panel |
 | `RADIUS_M` | How close one of a network's devices must be for the network to appear (100 m) |
 | `MAX_NETWORKS` | How many of the nearest networks to follow (6) |
+
+To try a base's power and water without starting the game, download [docs/simulation.html](docs/simulation.html) and open it in a browser.
 
 ## Reading the graph
 
