@@ -1,6 +1,6 @@
 -- Tests for the parts that don't touch the game. Run from the repository root:
---   lua IcarusNetworkGraph/tests/logic_test.lua
-package.path = "IcarusNetworkGraph/Scripts/?.lua;" .. package.path
+--   lua IcarusVanillaPlus_NetworkGraph/tests/logic_test.lua
+package.path = "IcarusVanillaPlus_NetworkGraph/Scripts/?.lua;" .. package.path
 local Model, Poller, Layout = require("model"), require("poller"), require("layout")
 local Wires, Schematic = require("wires"), require("schematic")
 

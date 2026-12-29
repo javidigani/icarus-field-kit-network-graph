@@ -1,12 +1,18 @@
--- IcarusNetworkGraph
+-- IcarusVanillaPlus_NetworkGraph
 -- Shows the power, water and other resource networks near you as a dependency graph:
 -- what makes the resource, what uses it, and which networks depend on each other.
 -- A second view shows how the wires and pipes connect the devices.
 -- It only reads game state. It does nothing at all while the panel is closed.
 
--- What a player can change, in IcarusNetworkGraph_settings.txt in ue4ss\Mods (options.lua).
+local Renamed = require("renamed")
+if Renamed.oldCopyIsOn(debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]") or ".") then
+    print("[IcarusVanillaPlus_NetworkGraph] " .. Renamed.MESSAGE .. "\n")
+    return
+end
+
+-- What a player can change, in IcarusVanillaPlus_NetworkGraph_settings.txt in ue4ss\Mods (options.lua).
 local Options = require("options")
-Options.log = function(msg) print("[IcarusNetworkGraph] " .. msg .. "\n") end
+Options.log = function(msg) print("[IcarusVanillaPlus_NetworkGraph] " .. msg .. "\n") end
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local cfg = Options.load(source:match("^(.*)[/\\][Ss]cripts[/\\]") or ".", {
     { "KEY", "F4", "The key that opens and closes the graph: F1-F12 or a letter" },
@@ -28,7 +34,7 @@ local Panel = require("panel")
 local Wires = require("wires")
 local Schematic = require("schematic")
 
-local function log(msg) print("[IcarusNetworkGraph] " .. msg .. "\n") end
+local function log(msg) print("[IcarusVanillaPlus_NetworkGraph] " .. msg .. "\n") end
 Game.log, Panel.log = log, log
 require("tracker").log = log
 
