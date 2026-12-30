@@ -15,4 +15,4 @@ Install it on your own PC. A dedicated server needs nothing installed. The [READ
 
 ## Status
 
-Tested with one power network on a dedicated server. Water networks, storage and the menu have not been checked in the game yet.
+Tested with one power network on a dedicated server, and the menu in single player. Water networks and storage have not been checked in the game yet.
