@@ -1,4 +1,4 @@
-A graph and a wiring diagram (F4) of the power, water and other resource networks near you.
+A graph and a wiring diagram of the power, water and other resource networks near you.
 
 ## Install
 
@@ -8,6 +8,10 @@ By hand: install the stable [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/
 
 Install it on your own PC. A dedicated server needs nothing installed. The [README](https://github.com/javidigani/icarus-vanilla-plus-network-graph#readme) has the full steps.
 
+## Changes
+
+- The F2 menu has one slice for the network graph now. Point at it, and **Power & water** and **Wiring** slide out as smaller slices. A click on the big slice shows the graph, or hides what is on the screen.
+
 ## Status
 
-Tested with one power network on a dedicated server. Water networks and storage have not been checked in the game yet.
+Tested with one power network on a dedicated server, and the menu with its options in single player. Water networks and storage have not been checked in the game yet.

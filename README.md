@@ -9,7 +9,7 @@ A power and water network mod for the Steam game **Icarus** that shows nearby ge
 - Marks which networks depend on each other. For example, a water pump gets a red note when the power network it runs on is short.
 - Shows which devices are on, idle or off.
 - Has a second view, a wiring diagram, that shows which device is connected to which wire or pipe, in what order, and where a wire ends loose.
-- Opens with F4, and hides itself while a menu is open.
+- Opens from the F2 menu, and hides itself while a menu is open.
 
 It only reads game state. It does not change any game file or save data, and it never switches devices or changes priorities.
 
@@ -74,7 +74,7 @@ You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
 3. Copy the `IcarusVanillaPlus_NetworkGraph` folder from this repository into
    `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusVanillaPlus_NetworkGraph\Scripts\main.lua`.
    The `enabled.txt` file inside it turns the mod on.
-4. Start Icarus and load into a prospect. Stand near a powered base and press F4. The graph appears top-right. Press F4 again for the wiring diagram.
+4. Start Icarus and load into a prospect. Stand near a powered base and press F2. If the menu has a **Network graph** slice, point at it first. Click **Power & water**, and the graph appears top-right. **Wiring** beside it shows the wiring diagram.
 
 A dedicated server needs nothing installed.
 
@@ -90,13 +90,16 @@ The folder was called `IcarusNetworkGraph` before. If you have that one, close I
 
 | Key | Action |
 | --- | --- |
-| F4 | Open the graph, press again for the wiring diagram, and again to close |
+| F2 | Open or close the menu: **Power & water** shows or hides the graph, **Wiring** the wiring diagram |
+
+Each Vanilla+ mod with something to show has one slice in the menu. Point at **Network graph**, and its two views slide out as smaller slices. A click on the big slice shows the graph, or hides the view that is on the screen. The middle of the menu says what a click does. F2 or Esc closes it without a choice. If this is your only mod with something to show, the two views are the big slices. They share one place on the screen, so showing one hides the other.
+
+The key is the same for all Vanilla+ mods. To use another one, change `KEY` in `ue4ss\Mods\IcarusVanillaPlus_menu.txt` and restart the game. The file appears after the first start. Pick a key the game doesn't use: F3, for example, is its Take Screenshot key.
 
 These settings are in `ue4ss\Mods\IcarusVanillaPlus_NetworkGraph_settings.txt`, which appears after the first start. Restart the game after a change. Delete the file to go back to the defaults.
 
 | Setting | What it does |
 | --- | --- |
-| `KEY` | The key that opens the graph (F4) |
 | `RADIUS_M` | How close one of a network's devices must be for the network to appear (100 m) |
 | `MAX_NETWORKS` | How many of the nearest networks to follow (6) |
 
@@ -134,13 +137,13 @@ On a dedicated server or in someone else's world, the game doesn't send the full
 
 ## Uninstall
 
-Delete the `IcarusVanillaPlus_NetworkGraph` folder, and `IcarusVanillaPlus_NetworkGraph_settings.txt` beside it. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`; this also stops any other UE4SS mods.
+Delete the `IcarusVanillaPlus_NetworkGraph` folder, and `IcarusVanillaPlus_NetworkGraph_settings.txt` beside it. If you remove all Vanilla+ mods, delete `IcarusVanillaPlus_menu.txt` there too. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`; this also stops any other UE4SS mods.
 
 ## Troubleshooting
 
 Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_NetworkGraph]`.
 
-- `loaded, F4 opens the power and water graph`: the mod started.
+- `loaded, F2 opens the menu with the power and water graph and the wiring`: the mod started.
 - `Power 1: supply 10250/10250, demand 4950 ...`: the server's answer for a network, logged once so you can compare it with the game's own network inspector.
 - `wiring: 12 runs, 9 devices; links: ...`: how many connections came from each source.
 - `wires: ...`: part of the wiring couldn't be read. The diagram works out what it can.
@@ -152,9 +155,13 @@ If a network stays on "Asking the server", the server hasn't sent a usable answe
 
 | Path | What it does |
 | --- | --- |
-| `Scripts/main.lua` | Entry point: default settings, key bind, timer |
+| `Scripts/main.lua` | Entry point: default settings, menu entries, timer |
 | `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
-| `Scripts/bar.lua` | Tells the optional Icarus Vanilla+ icon bar when to light this mod's icon |
+| `Scripts/bar.lua` | Tells the optional Icarus Vanilla+ icon bar that this mod is running |
+| `Scripts/menu.lua`, `Scripts/wheel.lua` | The menu, the same in every Vanilla+ mod that has something to show |
+| `Scripts/fonts.lua` | Finds the game's own fonts |
+| `menu/` | The pictures of the menu |
+| `IcarusVanillaPlus_menu.txt` | In `ue4ss\Mods`: the key that opens the menu |
 | `Scripts/options.lua` | Reads your settings, and writes the file at the first start |
 | `Scripts/game.lua` | Reads nearby devices and asks the server about their networks |
 | `Scripts/tracker.lua` | Keeps track of devices by name |
@@ -165,10 +172,11 @@ If a network stays on "Asking the server", the server hasn't sent a usable answe
 | `Scripts/schematic.lua` | Arranges the wiring diagram |
 | `Scripts/panel.lua` | Draws both views in the game |
 | `tests/logic_test.lua` | Checks the logic outside the game: `lua IcarusVanillaPlus_NetworkGraph/tests/logic_test.lua` (Lua 5.4) |
+| `tests/menu_test.lua` | Checks the menu against a small stand-in for the game: `pip install lupa`, then `python tests/run_menu.py` |
 | `docs/` | Interactive simulation of the graph and the wiring diagram, see [docs/README.md](docs/README.md) |
 | `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 
-Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks, storage and the wiring diagram have not been checked in the game yet.
+Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks, storage and the wiring diagram have not been checked in the game yet. The menu and its options were tested in single player.
 
 ## How does this mod control performance impact and lag?
 
@@ -180,6 +188,7 @@ Icarus can lag on its own, so this mod is built to stay out of the way:
 - **One full device scan per map load.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod scans for devices the first time you open the graph after loading a map, and once more per game session to find the game's fonts. After that it looks devices up by name.
 - **Wires are read only while the wiring diagram is open,** in small parts, and their shapes are kept for 15 seconds.
 - **No per-frame work.** While open, it re-reads nearby devices once a second and updates the panel 4 times a second. Only the parts that changed are redrawn.
+- **The menu costs almost nothing while it is closed.** Each frame it only looks whether you pressed the key or chose something. Its pictures are loaded when you first open it in a world.
 - **Read-only.** It never changes game state or save data.
 
 ## License

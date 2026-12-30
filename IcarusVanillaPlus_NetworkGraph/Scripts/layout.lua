@@ -184,7 +184,7 @@ local function draw(nodes, hint, limit)
     return { w = W, h = y, back = C.back, shapes = shapes }, left
 end
 
--- hint: what the key does next, for example "F4 SHOWS WIRING".
+-- hint: the text at the right end of the title, for example "F2 MENU".
 function Layout.build(nodes, hint)
     for _, n in ipairs(nodes) do
         for _, list in ipairs({ n.supply, n.demand }) do
