@@ -414,7 +414,7 @@ local WORDS = {
 
 -- scene and links come from game.lua and wires.lua, nets are the networks with their labels
 -- and the server's answers.
-function Schematic.build(scene, links, nets, keyName)
+function Schematic.build(scene, links, nets, hint)
     local shapes = {}
     local function rect(x, y, w, h, color) shapes[#shapes + 1] = { t = "rect", x = x, y = y, w = w, h = h, color = color } end
     local function line(x1, y1, x2, y2, w, color)
@@ -498,7 +498,7 @@ function Schematic.build(scene, links, nets, keyName)
     picture.w = width
     rect(0, 0, width, TITLE_H, C.amber)
     text(PAD, TITLE_H / 2, 15, "HOW IT IS CONNECTED", C.ink, 0, true)
-    text(width - PAD, TITLE_H / 2, 12, keyName .. " CLOSES", C.ink, 1, true)
+    text(width - PAD, TITLE_H / 2, 12, hint, C.ink, 1, true)
     if #blocks == 0 then
         picture.h = TITLE_H + 60
         text(width / 2, TITLE_H + 30, 14, scene and scene.complete == false and "Reading wires" or "No connected power or water devices nearby.", C.muted, 0.5)

@@ -14,14 +14,12 @@ end
 local Options = require("options")
 Options.log = function(msg) print("[IcarusVanillaPlus_NetworkGraph] " .. msg .. "\n") end
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local cfg = Options.load(source:match("^(.*)[/\\][Ss]cripts[/\\]") or ".", {
-    { "KEY", "F4", "The key that opens and closes the graph: F1-F12 or a letter" },
+local folder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "."
+local cfg = Options.load(folder, {
     { "RADIUS_M", 100, "A network counts as nearby when one of its devices is within this many metres" },
     { "MAX_NETWORKS", 6, "How many of the nearest networks to follow" },
 })
-if not Key[cfg.KEY] then Options.log("unknown KEY in the settings: " .. cfg.KEY .. ", using F4"); cfg.KEY = "F4" end
 
-local TOGGLE_KEY, TOGGLE_NAME = Key[cfg.KEY], cfg.KEY
 local RADIUS_M, MAX_NETWORKS = cfg.RADIUS_M, cfg.MAX_NETWORKS
 local TICK_MS = 250
 local RESCAN_SECONDS = 1
@@ -32,6 +30,7 @@ local Model = require("model")
 local Layout = require("layout")
 local Panel = require("panel")
 local Bar = require("bar")
+local Menu = require("menu")
 local Wires = require("wires")
 local Schematic = require("schematic")
 
@@ -39,7 +38,7 @@ local function log(msg) print("[IcarusVanillaPlus_NetworkGraph] " .. msg .. "\n"
 Game.log, Panel.log = log, log
 require("tracker").log = log
 
-local VIEWS = { "graph", "wiring" }   -- the key steps through these, then closes
+local VIEWS = { "graph", "wiring" }   -- each has its place in the menu
 local view, asking = 0, false      -- 0 is closed
 local scene, links, picture, mapped
 local lastError = nil
@@ -102,7 +101,7 @@ local function tick()
 
     -- The game's own inspector uses the same connection, so stay off it while a menu is
     -- open, and ask again afterwards.
-    if Game.menuOpen(pc) then
+    if Game.menuOpen(pc) and not Menu.isOpen() then
         if poller then poller:interrupt() end
         return Panel.hide(address)
     end
@@ -138,10 +137,10 @@ local function tick()
         if a then logOnce(n.label, n.id, a.data) end
     end
     if VIEWS[view] == "wiring" then
-        picture = picture or Schematic.build(scene, links, nets, TOGGLE_NAME)   -- once per scan
+        picture = picture or Schematic.build(scene, links, nets, Menu.key .. " MENU")   -- once per scan
         Panel.draw(pc, address, picture)
     else
-        Panel.draw(pc, address, Layout.build(Model.build(nets, shared), TOGGLE_NAME .. " SHOWS WIRING"))
+        Panel.draw(pc, address, Layout.build(Model.build(nets, shared), Menu.key .. " MENU"))
     end
 end
 
@@ -151,17 +150,22 @@ LoopInGameThreadWithDelay(TICK_MS, function()
         lastError = tostring(err)
         log("error: " .. lastError)
     end
-    Bar.tell(TOGGLE_NAME, Panel.isShown())
 end)
 
-RegisterKeyBind(TOGGLE_KEY, function()
-    ExecuteInGameThread(function()
-        view = (view + 1) % (#VIEWS + 1)
-        scannedAt = nil
-        if poller then poller:interrupt() end
-        if view == 0 and world then pcall(Panel.hide, world) end
-        log(VIEWS[view] and VIEWS[view] .. " opened" or "closed")
-    end)
-end)
+-- Shows a view in place of the other one, or closes it when it is the one that shows.
+local function switch(to)
+    view = view == to and 0 or to
+    scannedAt = nil
+    if poller then poller:interrupt() end
+    if view == 0 and world then pcall(Panel.hide, world) end
+    log(VIEWS[view] and VIEWS[view] .. " opened" or "closed")
+end
 
-log("loaded, " .. TOGGLE_NAME .. " opens the power and water graph, then the wiring")
+Bar.start()
+Menu.start({ mod = "NetworkGraph", folder = folder, log = log, entries = {
+    { id = "graph", name = "Power & water", icon = "network-graph",
+        showing = function() return view == 1 end, choose = function() switch(1) end },
+    { id = "wiring", name = "Wiring", icon = "wiring",
+        showing = function() return view == 2 end, choose = function() switch(2) end },
+} })
+log("loaded, " .. Menu.key .. " opens the menu with the power and water graph and the wiring")
