@@ -1,4 +1,4 @@
-A graph and a wiring diagram (F4) of the power, water and other resource networks near you.
+A graph and a wiring diagram of the power, water and other resource networks near you.
 
 ## Install
 
@@ -8,6 +8,11 @@ By hand: install the stable [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/
 
 Install it on your own PC. A dedicated server needs nothing installed. The [README](https://github.com/javidigani/icarus-vanilla-plus-network-graph#readme) has the full steps.
 
+## Changes
+
+- One key for all the mods: **F2** opens a round menu that shows and hides them. **Power & water** and **Wiring** are separate entries there. F4 is no longer used. Update all your Vanilla+ mods together, so that none of them still listens to its old key.
+- The key can be changed for all mods at once in `IcarusVanillaPlus_menu.txt`, in the `ue4ss\Mods` folder. A `KEY` line in this mod's own settings file no longer does anything.
+
 ## Status
 
-Tested with one power network on a dedicated server. Water networks and storage have not been checked in the game yet.
+Tested with one power network on a dedicated server. Water networks, storage and the menu have not been checked in the game yet.
