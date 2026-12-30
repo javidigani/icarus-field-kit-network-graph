@@ -162,7 +162,7 @@ local function switch(to)
 end
 
 Bar.start()
-Menu.start({ mod = "NetworkGraph", folder = folder, log = log, entries = {
+Menu.start({ mod = "NetworkGraph", name = "Network graph", folder = folder, log = log, entries = {
     { id = "graph", name = "Power & water", icon = "network-graph",
         showing = function() return view == 1 end, choose = function() switch(1) end },
     { id = "wiring", name = "Wiring", icon = "wiring",

@@ -10,9 +10,8 @@ Install it on your own PC. A dedicated server needs nothing installed. The [READ
 
 ## Changes
 
-- One key for all the mods: **F2** opens a round menu that shows and hides them. **Power & water** and **Wiring** are separate entries there. F4 is no longer used. Update all your Vanilla+ mods together, so that none of them still listens to its old key.
-- The key can be changed for all mods at once in `IcarusVanillaPlus_menu.txt`, in the `ue4ss\Mods` folder. A `KEY` line in this mod's own settings file no longer does anything.
+- The F2 menu has one slice for the network graph now. Point at it, and **Power & water** and **Wiring** slide out as smaller slices. A click on the big slice shows the graph, or hides what is on the screen.
 
 ## Status
 
-Tested with one power network on a dedicated server, and the menu in single player. Water networks and storage have not been checked in the game yet.
+Tested with one power network on a dedicated server, and the menu in single player. Water networks and storage have not been checked in the game yet. The options that slide out in the menu have not been tried in the game yet.

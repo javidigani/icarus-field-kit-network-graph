@@ -71,7 +71,7 @@ You only copy UE4SS and this mod folder into the game's `Win64` folder by hand.
 3. Copy the `IcarusVanillaPlus_NetworkGraph` folder from this repository into
    `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusVanillaPlus_NetworkGraph\Scripts\main.lua`.
    The `enabled.txt` file inside it turns the mod on.
-4. Start Icarus and load into a prospect. Stand near a powered base and press F2. Click **Power & water**, and the graph appears top-right. **Wiring** in the same menu shows the wiring diagram.
+4. Start Icarus and load into a prospect. Stand near a powered base and press F2. If the menu has a **Network graph** slice, point at it first. Click **Power & water**, and the graph appears top-right. **Wiring** beside it shows the wiring diagram.
 
 A dedicated server needs nothing installed.
 
@@ -89,7 +89,7 @@ The folder was called `IcarusNetworkGraph` before. If you have that one, close I
 | --- | --- |
 | F2 | Open or close the menu: **Power & water** shows or hides the graph, **Wiring** the wiring diagram |
 
-Move the mouse to an entry and click. The middle of the menu says what a click does. F2 or Esc closes it without a choice. The graph and the diagram share one place, so showing one hides the other. Other Vanilla+ mods add their panels to the same menu.
+Each Vanilla+ mod with something to show has one slice in the menu. Point at **Network graph**, and its two views slide out as smaller slices. A click on the big slice shows the graph, or hides the view that is on the screen. The middle of the menu says what a click does. F2 or Esc closes it without a choice. If this is your only mod with something to show, the two views are the big slices. They share one place on the screen, so showing one hides the other.
 
 The key is the same for all Vanilla+ mods. To use another one, change `KEY` in `ue4ss\Mods\IcarusVanillaPlus_menu.txt` and restart the game. The file appears after the first start. Pick a key the game doesn't use: F3, for example, is its Take Screenshot key.
 
@@ -173,7 +173,7 @@ If a network stays on "Asking the server", the server hasn't sent a usable answe
 | `docs/` | Interactive simulation of the graph and the wiring diagram, see [docs/README.md](docs/README.md) |
 | `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 
-Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks, storage and the wiring diagram have not been checked in the game yet. The menu was tested in single player.
+Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks, storage and the wiring diagram have not been checked in the game yet. The menu was tested in single player, but not yet with the options that slide out.
 
 ## How does this mod control performance impact and lag?
 
