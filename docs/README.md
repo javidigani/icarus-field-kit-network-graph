@@ -4,7 +4,7 @@ Extra material for the graph. None of it is needed to play, and the mod doesn't 
 
 ## [simulation.html](simulation.html)
 
-The graph for a base with one power network and one water network. Buttons under the graph switch machines off or on and add a light, so you can follow a shortage from power to water. F4 swaps the graph for the wiring diagram, which shows what is connected to what and in which order, and where a wire ends loose. A line at the top explains what happens and suggests what to try next.
+The graph for a base with one power network and one water network. Buttons under the graph switch machines off or on and add a light, so you can follow a shortage from power to water. The F2 menu shows the graph or, in its place, the wiring diagram, which shows what is connected to what and in which order, and where a wire ends loose. A line at the top explains what happens and suggests what to try next.
 
 GitHub shows the file as code. To use it, open it on GitHub, press **Download raw file**, and open the download in a browser. It is a single file that needs no internet connection.
 
