@@ -173,7 +173,7 @@ If a network stays on "Asking the server", the server hasn't sent a usable answe
 | `docs/` | Interactive simulation of the graph and the wiring diagram, see [docs/README.md](docs/README.md) |
 | `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 
-Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks, storage and the wiring diagram have not been checked in the game yet. The menu was tested in single player, but not yet with the options that slide out.
+Tested with Icarus 3.1.1 and UE4SS v4.0.0, on one power network on a dedicated server: the totals, demand and device counts matched the game's own inspector. Water networks, storage and the wiring diagram have not been checked in the game yet. The menu and its options were tested in single player.
 
 ## How does this mod control performance impact and lag?
 
