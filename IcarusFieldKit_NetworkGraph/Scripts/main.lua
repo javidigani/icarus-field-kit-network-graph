@@ -1,4 +1,4 @@
--- IcarusVanillaPlus_NetworkGraph
+-- IcarusFieldKit_NetworkGraph
 -- Shows the power, water and other resource networks near you as a dependency graph:
 -- what makes the resource, what uses it, and which networks depend on each other.
 -- A second view shows how the wires and pipes connect the devices.
@@ -6,13 +6,13 @@
 
 local Renamed = require("renamed")
 if Renamed.oldCopyIsOn(debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]") or ".") then
-    print("[IcarusVanillaPlus_NetworkGraph] " .. Renamed.MESSAGE .. "\n")
+    print("[IcarusFieldKit_NetworkGraph] " .. Renamed.MESSAGE .. "\n")
     return
 end
 
--- What a player can change, in IcarusVanillaPlus_NetworkGraph_settings.txt in ue4ss\Mods (options.lua).
+-- What a player can change, in IcarusFieldKit_NetworkGraph_settings.txt in ue4ss\Mods (options.lua).
 local Options = require("options")
-Options.log = function(msg) print("[IcarusVanillaPlus_NetworkGraph] " .. msg .. "\n") end
+Options.log = function(msg) print("[IcarusFieldKit_NetworkGraph] " .. msg .. "\n") end
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local folder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "."
 local cfg = Options.load(folder, {
@@ -34,7 +34,7 @@ local Menu = require("menu")
 local Wires = require("wires")
 local Schematic = require("schematic")
 
-local function log(msg) print("[IcarusVanillaPlus_NetworkGraph] " .. msg .. "\n") end
+local function log(msg) print("[IcarusFieldKit_NetworkGraph] " .. msg .. "\n") end
 Game.log, Panel.log = log, log
 require("tracker").log = log
 

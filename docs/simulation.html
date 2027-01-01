@@ -48,7 +48,7 @@ function guide(intro,steps){const tip=document.getElementById('tip'),mark=docume
  const show=(text,quiet)=>{const n=quiet?null:steps.find(s=>!done.has(s.id)),t=`<span>${text}</span>`+(n?`<b>Try this: ${n.ask}</b>`:'');if(t===now)return;now=t;tip.innerHTML=t;mark.textContent=n?`${n.at}{box-shadow:0 0 0 3px #fff}`:''};
  show(intro);
  return {say:show,did(id,text,quiet){done.add(id);show(text||steps.find(s=>s.id===id).got,quiet)},reset(){done.clear();show(intro)}}}
-// The F2 menu of the Vanilla+ mods, with the sizes, colours and texts of menu.lua and wheel.lua. It is drawn over
+// The F2 menu of the Field Kit mods, with the sizes, colours and texts of menu.lua and wheel.lua. It is drawn over
 // the box "host", in its middle or at --cx and --cy (in percent). list() gives the entries now: {name,pic,lit,on:()=>…} or, for a window, {name,pic,opens:true}.
 function wheel(host,list,choose,changed=()=>{}){
  document.head.appendChild(document.createElement('style')).textContent=`.wheel{position:absolute;inset:0;z-index:5;background:#0006;user-select:none;-webkit-user-select:none;touch-action:none;cursor:default}
